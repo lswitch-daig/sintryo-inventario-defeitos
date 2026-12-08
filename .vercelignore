@@ -1,0 +1,7 @@
+api/
+vision/
+server/
+requirements.txt
+.env
+.env.*
+!.env.example
