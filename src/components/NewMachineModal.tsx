@@ -67,7 +67,6 @@ export function NewMachineModal({
   const [showZ440Catalog, setShowZ440Catalog] = useState(true);
   const [severity, setSeverity] = useState<Severity>('alta');
   const [status, setStatus] = useState<MachineStatus>('em_triagem');
-  const [estimatedCost, setEstimatedCost] = useState('0');
 
   useEffect(() => {
     if (!open) return;
@@ -213,25 +212,14 @@ export function NewMachineModal({
     }
   }
 
-  function applyZ440Estimate(partIds: string[]) {
-    const estimate = calculateZ440RepairEstimate(partIds);
-    setEstimatedCost(String(estimate.totalCost));
-  }
-
   function toggleZ440Part(partId: string) {
-    setSelectedZ440Parts((prev) => {
-      const next = prev.includes(partId)
-        ? prev.filter((id) => id !== partId)
-        : [...prev, partId];
-      applyZ440Estimate(next);
-      return next;
-    });
+    setSelectedZ440Parts((prev) =>
+      prev.includes(partId) ? prev.filter((id) => id !== partId) : [...prev, partId]
+    );
   }
 
   function handleSuggestZ440Parts() {
-    const suggested = suggestZ440PartsFromSymptoms(selectedSymptoms);
-    setSelectedZ440Parts(suggested);
-    applyZ440Estimate(suggested);
+    setSelectedZ440Parts(suggestZ440PartsFromSymptoms(selectedSymptoms));
   }
 
   function toggleSymptom(symptom: string) {
@@ -260,9 +248,9 @@ export function NewMachineModal({
       const z440Estimate = calculateZ440RepairEstimate(selectedZ440Parts);
       const partsPrefix =
         z440Estimate.selectedParts.length > 0
-          ? `Peças HP Z440 (${z440Estimate.selectedParts
-              .map((p) => `${p.name}: R$ ${p.averagePrice}`)
-              .join(' | ')})`
+          ? `Peças HP Z440 para substituição: ${z440Estimate.selectedParts
+              .map((p) => p.name)
+              .join(' | ')}`
           : '';
       const combinedDetails = [symptomsPrefix, partsPrefix, defectDetails.trim()]
         .filter(Boolean)
@@ -278,7 +266,7 @@ export function NewMachineModal({
         severity,
         status,
         downtime_hours: 0,
-        estimated_cost: Number(estimatedCost) || 0,
+        estimated_cost: 0,
         reported_by: userEmail,
       });
       await onCreate(validated);
@@ -290,7 +278,6 @@ export function NewMachineModal({
       setDefectDetails('');
       setSelectedSymptoms([]);
       setSelectedZ440Parts([]);
-      setEstimatedCost('0');
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao registrar máquina.');
@@ -594,17 +581,6 @@ export function NewMachineModal({
             </select>
           </div>
 
-          <div className="form-field">
-            <label className="form-label">Custo Estimado de Reparo (R$)</label>
-            <input
-              type="number"
-              min="0"
-              className="field-input"
-              value={estimatedCost}
-              onChange={(e) => setEstimatedCost(e.target.value)}
-            />
-          </div>
-
           <div className="form-field full">
             <div
               style={{
@@ -636,7 +612,7 @@ export function NewMachineModal({
                   }}
                 >
                   <Cpu size={14} color="#f97316" />
-                  Base HP Z440 · Estimativa de Peças
+                  Peças HP Z440 para Substituição
                 </span>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   {selectedSymptoms.length > 0 && (
@@ -714,7 +690,7 @@ export function NewMachineModal({
                               fontFamily: 'var(--font-mono)',
                             }}
                           >
-                            {part.partNumber} · {part.condition} · R$ {part.averagePrice} (R$ {part.priceMin}–{part.priceMax})
+                            {part.partNumber} · {part.condition}
                           </span>
                         </button>
                       );
@@ -738,10 +714,7 @@ export function NewMachineModal({
                         color: 'var(--accent-primary)',
                       }}
                     >
-                      {selectedZ440Parts.length} peça(s) · Estimado: R${' '}
-                      {calculateZ440RepairEstimate(
-                        selectedZ440Parts
-                      ).totalCost.toLocaleString('pt-BR')}
+                      {selectedZ440Parts.length} peça(s) selecionada(s)
                     </span>
                   </div>
                 </>

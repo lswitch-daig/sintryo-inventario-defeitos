@@ -34,13 +34,7 @@ export function MachineDrawer({
 }: MachineDrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
-  const [costInput, setCostInput] = useState('');
   const confirmDelete = Boolean(machine && confirmingId === machine.id);
-
-  useEffect(() => {
-    if (!machine) return;
-    setCostInput(String(machine.estimated_cost ?? 0));
-  }, [machine?.id, machine?.estimated_cost]);
 
   useEffect(() => {
     if (!machine || !panelRef.current) return;
@@ -108,32 +102,6 @@ export function MachineDrawer({
           <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
             {machine.defect_details || 'Sem observações técnicas detalhadas.'}
           </p>
-        </div>
-
-        <div className="defect-box" style={{ marginBottom: 22 }}>
-          <span className="form-label">Custo Estimado de Peças (R$)</span>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 6 }}>
-            <input
-              type="number"
-              min="0"
-              className="field-input"
-              style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}
-              value={costInput}
-              onChange={(e) => setCostInput(e.target.value)}
-            />
-            <button
-              type="button"
-              className="btn btn-ghost"
-              style={{ whiteSpace: 'nowrap', fontSize: '0.8rem' }}
-              onClick={() =>
-                void onUpdate(machine.id, {
-                  estimated_cost: Math.max(0, Number(costInput) || 0),
-                })
-              }
-            >
-              Salvar Valor
-            </button>
-          </div>
         </div>
 
         <div style={{ marginBottom: 20 }}>

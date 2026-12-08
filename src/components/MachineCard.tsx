@@ -94,9 +94,6 @@ export function MachineCard({ machine, onSelect, onPrintLabel }: MachineCardProp
         </span>
 
         <div className="metrics-inline">
-          <span>
-            R$ {Number(machine.estimated_cost).toLocaleString('pt-BR')}
-          </span>
           <button
             type="button"
             className="btn btn-ghost icon-btn"

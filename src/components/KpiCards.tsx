@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { Cpu, DollarSign, Flame } from 'lucide-react';
+import { Cpu, Flame } from 'lucide-react';
 import type { DefectiveMachine } from '../types/machine';
 
 interface KpiCardsProps {
@@ -11,13 +11,11 @@ export function KpiCards({ machines }: KpiCardsProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const totalRef = useRef<HTMLDivElement>(null);
   const criticalRef = useRef<HTMLDivElement>(null);
-  const costRef = useRef<HTMLDivElement>(null);
 
   const totalCount = machines.length;
   const criticalHighCount = machines.filter(
     (m) => m.severity === 'critica' || m.severity === 'alta'
   ).length;
-  const totalCost = machines.reduce((acc, m) => acc + Number(m.estimated_cost || 0), 0);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -54,17 +52,10 @@ export function KpiCards({ machines }: KpiCardsProps) {
       animateCounter(criticalRef.current, criticalHighCount, (v) =>
         Math.round(v).toString()
       );
-      animateCounter(costRef.current, totalCost, (v) =>
-        new Intl.NumberFormat('pt-BR', {
-          style: 'currency',
-          currency: 'BRL',
-          maximumFractionDigits: 0,
-        }).format(v)
-      );
     }, containerRef);
 
     return () => ctx.revert();
-  }, [totalCount, criticalHighCount, totalCost]);
+  }, [totalCount, criticalHighCount]);
 
   return (
     <div ref={containerRef} className="kpi-grid">
@@ -92,19 +83,6 @@ export function KpiCards({ machines }: KpiCardsProps) {
           {criticalHighCount}
         </div>
         <div className="kpi-foot">Prioridade imediata de engenharia</div>
-      </div>
-
-      <div className="kpi-card">
-        <div className="kpi-top">
-          <span className="kpi-label">Impacto Estimado</span>
-          <span className="kpi-icon" style={{ color: '#facc15' }}>
-            <DollarSign size={18} />
-          </span>
-        </div>
-        <div ref={costRef} className="kpi-value">
-          R$ {totalCost.toLocaleString('pt-BR')}
-        </div>
-        <div className="kpi-foot">Previsão de substituição de peças</div>
       </div>
     </div>
   );
