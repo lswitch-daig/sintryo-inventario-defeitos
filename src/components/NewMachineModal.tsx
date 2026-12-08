@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { Camera, Cpu, FileEdit, Plus, ScanLine, Wrench, X } from 'lucide-react';
+import { Camera, Cpu, FileEdit, Plus, ScanLine, Video, VideoOff, Wrench, X } from 'lucide-react';
 import {
   HP_Z440_LABOR_BASE,
   HP_Z440_PARTS,
@@ -10,9 +10,7 @@ import {
 } from '../data/hpZ440Catalog';
 import { CATEGORIES } from '../data/mockMachines';
 import {
-  captureFromOpenCvDevice,
   extractMachineFromPhoto,
-  isLocalOpenCvDeviceSupported,
   type VisionExtractResult,
 } from '../services/visionService';
 import { validateMachineInput } from '../utils/security';
@@ -48,16 +46,20 @@ export function NewMachineModal({
 }: NewMachineModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const [entryMode, setEntryMode] = useState<'visual' | 'manual'>(initialMode);
   const [submitting, setSubmitting] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [cameraActive, setCameraActive] = useState(false);
   const [scanNotice, setScanNotice] = useState<string | null>(null);
-  const [cameraSource, setCameraSource] = useState('');
+  const [scanCandidates, setScanCandidates] = useState<string[]>([]);
+  const [scanRawText, setScanRawText] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
 
   const [assetTag, setAssetTag] = useState('');
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [name, setName] = useState('HP Z440 Workstation');
+  const [category, setCategory] = useState('Workstation');
   const [sector, setSector] = useState('');
   const [defectSummary, setDefectSummary] = useState('');
   const [defectDetails, setDefectDetails] = useState('');
@@ -87,30 +89,42 @@ export function NewMachineModal({
     return () => ctx.revert();
   }, [open]);
 
+  function stopCamera() {
+    if (streamRef.current) {
+      for (const track of streamRef.current.getTracks()) {
+        track.stop();
+      }
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraActive(false);
+  }
+
+  useEffect(() => {
+    if (!open || entryMode !== 'visual') {
+      stopCamera();
+    }
+    return () => stopCamera();
+  }, [open, entryMode]);
+
   if (!open) return null;
 
   function applyVisionResult(result: VisionExtractResult) {
     if (result.serial_number) {
       setAssetTag(result.serial_number);
     }
-    if (result.manufacturer) {
-      setName(result.manufacturer);
+    if (!name.trim()) {
+      setName('HP Z440 Workstation');
     }
-    if (result.raw_text && !defectDetails.trim()) {
-      setDefectDetails(
-        `Dados lidos (${result.ocr_engine}): ${result.raw_text.slice(0, 300)}`
-      );
-    }
-
-    const parts = [
-      result.manufacturer ? `Fabricante: ${result.manufacturer}` : '',
-      result.serial_number ? `S/N: ${result.serial_number}` : '',
-    ].filter(Boolean);
+    setScanCandidates(result.candidates || []);
+    setScanRawText(result.raw_text || '');
 
     setScanNotice(
-      parts.length > 0
-        ? `Extraído via OpenCV — ${parts.join(' · ')}`
-        : 'Imagem processada, mas fabricante ou S/N não foram detectados. Preencha manualmente.'
+      result.serial_number
+        ? `N/S reconhecido (${result.ocr_engine}): ${result.serial_number} · Modelo fixo: HP Z440 Workstation`
+        : 'Foto lida, mas nenhum N/S válido foi identificado automaticamente. Veja os textos capturados abaixo ou aproxime a câmera do código de barras/S/N.'
     );
   }
 
@@ -129,25 +143,73 @@ export function NewMachineModal({
       setError(
         err instanceof Error
           ? err.message
-          : 'Não foi possível conectar à API OpenCV (http://localhost:8000).'
+          : 'Não foi possível ler o N/S da imagem.'
       );
     } finally {
       setScanning(false);
     }
   }
 
-  async function handleOpenCvDeviceCapture() {
+  async function handleStartCamera() {
+    setError(null);
+    setScanNotice(null);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError('Câmera ao vivo não suportada neste navegador. Use "Tirar Foto / Enviar Etiqueta".');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraActive(true);
+      requestAnimationFrame(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          void videoRef.current.play();
+        }
+      });
+    } catch {
+      setError('Permissão de câmera negada ou nenhuma câmera encontrada.');
+    }
+  }
+
+  async function handleCaptureCameraFrame() {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setError('Aguarde a imagem da câmera carregar antes de capturar.');
+      return;
+    }
     setError(null);
     setScanNotice(null);
     setScanning(true);
     try {
-      const result = await captureFromOpenCvDevice(cameraSource);
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Falha ao capturar quadro da câmera.');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (b) => (b ? resolve(b) : reject(new Error('Falha ao gerar imagem da câmera.'))),
+          'image/jpeg',
+          0.92
+        );
+      });
+
+      const result = await extractMachineFromPhoto(blob);
       applyVisionResult(result);
+      if (result.serial_number) {
+        stopCamera();
+      }
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Não foi possível capturar da câmera via OpenCV.'
+          : 'Não foi possível ler o N/S da câmera.'
       );
     } finally {
       setScanning(false);
@@ -233,7 +295,8 @@ export function NewMachineModal({
       });
       await onCreate(validated);
       setAssetTag('');
-      setName('');
+      setName('HP Z440 Workstation');
+      setCategory('Workstation');
       setSector('');
       setDefectSummary('');
       setDefectDetails('');
@@ -339,7 +402,7 @@ export function NewMachineModal({
               }}
             >
               <ScanLine size={15} color="#38bdf8" />
-              Visão Computacional (OpenCV · Etiqueta do Computador)
+              Leitura de N/S · HP Z440 Workstation (Código de Barras / OCR Local)
             </span>
             <input
               ref={photoInputRef}
@@ -349,36 +412,66 @@ export function NewMachineModal({
               style={{ display: 'none' }}
               onChange={(e) => void handlePhotoSelected(e)}
             />
-            <button
-              type="button"
-              className="btn btn-ghost"
-              style={{ fontSize: '0.78rem', padding: '6px 10px' }}
-              disabled={scanning}
-              onClick={() => photoInputRef.current?.click()}
-            >
-              <Camera size={14} />
-              {scanning ? 'Processando...' : 'Tirar Foto / Enviar Etiqueta'}
-            </button>
-          </div>
-
-          {isLocalOpenCvDeviceSupported && (
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <input
-                className="field-input"
-                style={{ flex: 1, fontSize: '0.8rem', padding: '7px 10px' }}
-                placeholder="Câmera IP do celular (ex: http://192.168.1.50:8080/video) ou vazio p/ USB/DroidCam"
-                value={cameraSource}
-                onChange={(e) => setCameraSource(e.target.value)}
-                maxLength={160}
-              />
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="btn btn-ghost"
-                style={{ fontSize: '0.78rem', padding: '7px 10px', whiteSpace: 'nowrap' }}
+                style={{ fontSize: '0.78rem', padding: '6px 10px' }}
                 disabled={scanning}
-                onClick={() => void handleOpenCvDeviceCapture()}
+                onClick={() => photoInputRef.current?.click()}
               >
-                Capturar OpenCV
+                <Camera size={14} />
+                {scanning ? 'Lendo N/S...' : 'Enviar Foto / Etiqueta'}
+              </button>
+
+              {!cameraActive ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  style={{ fontSize: '0.78rem', padding: '6px 10px' }}
+                  disabled={scanning}
+                  onClick={() => void handleStartCamera()}
+                >
+                  <Video size={14} />
+                  Abrir Câmera
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  style={{ fontSize: '0.78rem', padding: '6px 10px' }}
+                  onClick={stopCamera}
+                >
+                  <VideoOff size={14} />
+                  Fechar Câmera
+                </button>
+              )}
+            </div>
+          </div>
+
+          {cameraActive && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                style={{
+                  width: '100%',
+                  maxHeight: 220,
+                  borderRadius: 10,
+                  background: '#000',
+                  objectFit: 'cover',
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ fontSize: '0.82rem', padding: '8px 12px' }}
+                disabled={scanning}
+                onClick={() => void handleCaptureCameraFrame()}
+              >
+                <ScanLine size={15} />
+                {scanning ? 'Analisando etiqueta...' : 'Capturar & Ler N/S'}
               </button>
             </div>
           )}
@@ -386,15 +479,58 @@ export function NewMachineModal({
           {scanNotice && (
             <div style={{ fontSize: '0.76rem', color: '#38bdf8' }}>{scanNotice}</div>
           )}
+
+          {scanCandidates.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                Códigos detectados (clique para usar como N/S):
+              </span>
+              <div className="chip-group">
+                {scanCandidates.map((cand) => (
+                  <button
+                    key={cand}
+                    type="button"
+                    className={`chip ${assetTag === cand ? 'active' : ''}`}
+                    style={{ fontFamily: 'var(--font-mono)', fontSize: '0.74rem' }}
+                    onClick={() => setAssetTag(cand)}
+                  >
+                    {cand}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {scanRawText && (
+            <details style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+              <summary style={{ cursor: 'pointer' }}>Ver texto bruto lido na foto</summary>
+              <pre
+                style={{
+                  margin: '6px 0 0',
+                  padding: 8,
+                  borderRadius: 8,
+                  background: 'var(--bg-canvas)',
+                  whiteSpace: 'pre-wrap',
+                  wordBreak: 'break-word',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '0.7rem',
+                  maxHeight: 110,
+                  overflowY: 'auto',
+                }}
+              >
+                {scanRawText}
+              </pre>
+            </details>
+          )}
           </div>
         )}
 
         <form onSubmit={(e) => void handleSubmit(e)} className="form-grid">
           <div className="form-field">
-            <label className="form-label">Patrimônio / Tag *</label>
+            <label className="form-label">Patrimônio / N/S *</label>
             <input
               className="field-input"
-              placeholder="Ex: SNT-1305"
+              placeholder="Ex: BRJ71234AB"
               value={assetTag}
               onChange={(e) => setAssetTag(e.target.value)}
               maxLength={24}
