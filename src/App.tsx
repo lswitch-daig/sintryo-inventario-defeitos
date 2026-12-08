@@ -14,6 +14,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { KpiCards } from './components/KpiCards';
+import { LabelPrintModal } from './components/LabelPrintModal';
 import { LoginScreen } from './components/LoginScreen';
 import { MachineCard } from './components/MachineCard';
 import { MachineDrawer } from './components/MachineDrawer';
@@ -65,6 +66,7 @@ export function App() {
   const [severityFilter, setSeverityFilter] = useState<'todas' | Severity>('todas');
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [labelMachine, setLabelMachine] = useState<DefectiveMachine | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'visual' | 'manual'>('manual');
   const [registerMenuOpen, setRegisterMenuOpen] = useState(false);
@@ -512,6 +514,7 @@ export function App() {
                   key={machine.id}
                   machine={machine}
                   onSelect={(item) => setSelectedId(item.id)}
+                  onPrintLabel={(item) => setLabelMachine(item)}
                 />
               ))}
             </div>
@@ -522,6 +525,12 @@ export function App() {
             onClose={() => setSelectedId(null)}
             onUpdate={handleUpdate}
             onDelete={handleDelete}
+            onPrintLabel={(item) => setLabelMachine(item)}
+          />
+
+          <LabelPrintModal
+            machine={labelMachine}
+            onClose={() => setLabelMachine(null)}
           />
 
           <NewMachineModal

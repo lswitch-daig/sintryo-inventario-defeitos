@@ -752,3 +752,48 @@ html[data-theme='light'] .st-condenada { color: #b91c1c; }
   color: var(--text-secondary);
   margin-top: 2px;
 }
+
+@media print {
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .ambient-backdrop,
+  .app-shell > :not(.print-overlay),
+  .no-print {
+    display: none !important;
+  }
+
+  .print-overlay {
+    position: static !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  .print-modal-panel {
+    max-width: none !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .print-preview-stage {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    justify-content: flex-start !important;
+  }
+
+  .printable-label {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

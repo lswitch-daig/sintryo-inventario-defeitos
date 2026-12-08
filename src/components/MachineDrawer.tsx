@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { Calendar, Trash2, User, X } from 'lucide-react';
+import { Calendar, Printer, Trash2, User, X } from 'lucide-react';
 import { SEVERITY_META, STATUS_META } from '../data/mockMachines';
 import type {
   DefectiveMachine,
@@ -13,6 +13,7 @@ interface MachineDrawerProps {
   onClose: () => void;
   onUpdate: (id: string, patch: Partial<DefectiveMachine>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  onPrintLabel: (machine: DefectiveMachine) => void;
 }
 
 const STATUS_OPTIONS: MachineStatus[] = [
@@ -29,6 +30,7 @@ export function MachineDrawer({
   onClose,
   onUpdate,
   onDelete,
+  onPrintLabel,
 }: MachineDrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -174,6 +176,16 @@ export function MachineDrawer({
             {new Date(machine.reported_at).toLocaleString('pt-BR')}
           </span>
         </div>
+
+        <button
+          type="button"
+          className="btn btn-primary"
+          style={{ width: '100%', marginBottom: 10 }}
+          onClick={() => onPrintLabel(machine)}
+        >
+          <Printer size={16} />
+          Imprimir Etiqueta Personalizada
+        </button>
 
         {!confirmDelete ? (
           <button

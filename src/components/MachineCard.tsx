@@ -1,15 +1,16 @@
 import { useRef } from 'react';
 import gsap from 'gsap';
-import { ArrowUpRight, Clock, Wrench } from 'lucide-react';
+import { ArrowUpRight, Clock, Printer, Wrench } from 'lucide-react';
 import { SEVERITY_META, STATUS_META } from '../data/mockMachines';
 import type { DefectiveMachine } from '../types/machine';
 
 interface MachineCardProps {
   machine: DefectiveMachine;
   onSelect: (machine: DefectiveMachine) => void;
+  onPrintLabel: (machine: DefectiveMachine) => void;
 }
 
-export function MachineCard({ machine, onSelect }: MachineCardProps) {
+export function MachineCard({ machine, onSelect, onPrintLabel }: MachineCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const sev = SEVERITY_META[machine.severity];
   const st = STATUS_META[machine.status];
@@ -100,6 +101,19 @@ export function MachineCard({ machine, onSelect }: MachineCardProps) {
           <span>
             R$ {Number(machine.estimated_cost).toLocaleString('pt-BR')}
           </span>
+          <button
+            type="button"
+            className="btn btn-ghost icon-btn"
+            style={{ width: 28, height: 28, borderRadius: 8 }}
+            title="Imprimir etiqueta personalizada"
+            aria-label={`Imprimir etiqueta ${machine.asset_tag}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onPrintLabel(machine);
+            }}
+          >
+            <Printer size={13} />
+          </button>
           <ArrowUpRight size={15} />
         </div>
       </div>
