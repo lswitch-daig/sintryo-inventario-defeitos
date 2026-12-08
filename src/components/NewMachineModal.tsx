@@ -67,7 +67,7 @@ export function NewMachineModal({
   const [showZ440Catalog, setShowZ440Catalog] = useState(true);
   const [severity, setSeverity] = useState<Severity>('alta');
   const [status, setStatus] = useState<MachineStatus>('em_triagem');
-  const [estimatedCost, setEstimatedCost] = useState('2500');
+  const [estimatedCost, setEstimatedCost] = useState('0');
 
   useEffect(() => {
     if (!open) return;
@@ -215,9 +215,7 @@ export function NewMachineModal({
 
   function applyZ440Estimate(partIds: string[]) {
     const estimate = calculateZ440RepairEstimate(partIds);
-    if (partIds.length > 0) {
-      setEstimatedCost(String(estimate.totalCost));
-    }
+    setEstimatedCost(String(estimate.totalCost));
   }
 
   function toggleZ440Part(partId: string) {
@@ -292,6 +290,7 @@ export function NewMachineModal({
       setDefectDetails('');
       setSelectedSymptoms([]);
       setSelectedZ440Parts([]);
+      setEstimatedCost('0');
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao registrar máquina.');
