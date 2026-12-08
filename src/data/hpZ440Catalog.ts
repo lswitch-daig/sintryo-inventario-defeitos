@@ -3,11 +3,17 @@ export interface Z440Part {
   name: string;
   partNumber: string;
   condition: 'Nova' | 'Usada / Recondicionada';
-  category: 'Placa-mãe' | 'Alimentação' | 'Processador' | 'Memória' | 'Armazenamento' | 'Vídeo' | 'Refrigeração';
+  category:
+    | 'Placa-mãe'
+    | 'Alimentação'
+    | 'Processador'
+    | 'Memória'
+    | 'Armazenamento'
+    | 'Vídeo'
+    | 'Refrigeração';
   priceMin: number;
   priceMax: number;
   averagePrice: number;
-  laborCost: number;
   relatedSymptoms: string[];
 }
 
@@ -22,8 +28,6 @@ export const HP_Z440_SPECS = {
   expansion: '2x PCIe Gen3 x16, 1x PCIe Gen3 x8, 1x PCIe Gen2 x4, 1x PCIe Gen2 x1, 1x PCI',
 };
 
-export const HP_Z440_LABOR_BASE = 220;
-
 export const HP_Z440_PARTS: Z440Part[] = [
   {
     id: 'z440-mobo',
@@ -34,7 +38,6 @@ export const HP_Z440_PARTS: Z440Part[] = [
     priceMin: 500,
     priceMax: 1050,
     averagePrice: 780,
-    laborCost: 220,
     relatedSymptoms: ['Não liga', 'Desliga sozinho', 'Porta USB / HDMI com falha', 'Sem rede / Wi-Fi'],
   },
   {
@@ -46,7 +49,6 @@ export const HP_Z440_PARTS: Z440Part[] = [
     priceMin: 350,
     priceMax: 700,
     averagePrice: 525,
-    laborCost: 120,
     relatedSymptoms: ['Não liga', 'Desliga sozinho'],
   },
   {
@@ -58,7 +60,6 @@ export const HP_Z440_PARTS: Z440Part[] = [
     priceMin: 300,
     priceMax: 460,
     averagePrice: 380,
-    laborCost: 120,
     relatedSymptoms: ['Não liga', 'Desliga sozinho'],
   },
   {
@@ -70,7 +71,6 @@ export const HP_Z440_PARTS: Z440Part[] = [
     priceMin: 60,
     priceMax: 150,
     averagePrice: 110,
-    laborCost: 150,
     relatedSymptoms: ['Lentidão extrema', 'Tela azul (BSOD)', 'Superaquecimento'],
   },
   {
@@ -82,7 +82,6 @@ export const HP_Z440_PARTS: Z440Part[] = [
     priceMin: 150,
     priceMax: 350,
     averagePrice: 250,
-    laborCost: 80,
     relatedSymptoms: ['Tela azul (BSOD)', 'Não liga', 'Lentidão extrema'],
   },
   {
@@ -94,7 +93,6 @@ export const HP_Z440_PARTS: Z440Part[] = [
     priceMin: 200,
     priceMax: 450,
     averagePrice: 325,
-    laborCost: 100,
     relatedSymptoms: ['Superaquecimento', 'Barulho no cooler', 'Desliga sozinho'],
   },
   {
@@ -106,7 +104,6 @@ export const HP_Z440_PARTS: Z440Part[] = [
     priceMin: 450,
     priceMax: 750,
     averagePrice: 650,
-    laborCost: 100,
     relatedSymptoms: ['Sem vídeo', 'Porta USB / HDMI com falha'],
   },
   {
@@ -118,17 +115,12 @@ export const HP_Z440_PARTS: Z440Part[] = [
     priceMin: 700,
     priceMax: 930,
     averagePrice: 810,
-    laborCost: 120,
     relatedSymptoms: ['SSD / HD com erro', 'Lentidão extrema', 'Tela azul (BSOD)'],
   },
 ];
 
-export function calculateZ440RepairEstimate(
-  selectedPartIds: string[],
-  includeLabor: boolean
-): {
+export function calculateZ440RepairEstimate(selectedPartIds: string[]): {
   partsTotal: number;
-  laborTotal: number;
   totalCost: number;
   selectedParts: Z440Part[];
 } {
@@ -136,12 +128,9 @@ export function calculateZ440RepairEstimate(
     selectedPartIds.includes(p.id)
   );
   const partsTotal = selectedParts.reduce((sum, p) => sum + p.averagePrice, 0);
-  const laborTotal =
-    includeLabor && selectedParts.length > 0 ? HP_Z440_LABOR_BASE : 0;
   return {
     partsTotal,
-    laborTotal,
-    totalCost: partsTotal + laborTotal,
+    totalCost: partsTotal,
     selectedParts,
   };
 }

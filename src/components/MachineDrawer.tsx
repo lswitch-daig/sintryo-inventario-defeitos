@@ -104,18 +104,10 @@ export function MachineDrawer({
           </p>
         </div>
 
-        <div className="form-grid" style={{ marginBottom: 22 }}>
-          <div className="defect-box" style={{ margin: 0 }}>
-            <span className="form-label">Downtime</span>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.15rem', fontWeight: 700, marginTop: 4 }}>
-              {machine.downtime_hours}h
-            </div>
-          </div>
-          <div className="defect-box" style={{ margin: 0 }}>
-            <span className="form-label">Custo Estimado</span>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.15rem', fontWeight: 700, marginTop: 4 }}>
-              R$ {Number(machine.estimated_cost).toLocaleString('pt-BR')}
-            </div>
+        <div className="defect-box" style={{ marginBottom: 22 }}>
+          <span className="form-label">Custo Estimado</span>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.15rem', fontWeight: 700, marginTop: 4 }}>
+            R$ {Number(machine.estimated_cost).toLocaleString('pt-BR')}
           </div>
         </div>
 

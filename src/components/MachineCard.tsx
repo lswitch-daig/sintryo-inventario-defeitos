@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import gsap from 'gsap';
-import { ArrowUpRight, Clock, Printer, Wrench } from 'lucide-react';
+import { ArrowUpRight, Printer, Wrench } from 'lucide-react';
 import { SEVERITY_META, STATUS_META } from '../data/mockMachines';
 import type { DefectiveMachine } from '../types/machine';
 
@@ -94,10 +94,6 @@ export function MachineCard({ machine, onSelect, onPrintLabel }: MachineCardProp
         </span>
 
         <div className="metrics-inline">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <Clock size={12} />
-            {machine.downtime_hours}h
-          </span>
           <span>
             R$ {Number(machine.estimated_cost).toLocaleString('pt-BR')}
           </span>

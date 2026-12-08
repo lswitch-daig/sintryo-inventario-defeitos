@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { Clock, Cpu, DollarSign, Flame } from 'lucide-react';
+import { Cpu, DollarSign, Flame } from 'lucide-react';
 import type { DefectiveMachine } from '../types/machine';
 
 interface KpiCardsProps {
@@ -11,14 +11,12 @@ export function KpiCards({ machines }: KpiCardsProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const totalRef = useRef<HTMLDivElement>(null);
   const criticalRef = useRef<HTMLDivElement>(null);
-  const hoursRef = useRef<HTMLDivElement>(null);
   const costRef = useRef<HTMLDivElement>(null);
 
   const totalCount = machines.length;
   const criticalHighCount = machines.filter(
     (m) => m.severity === 'critica' || m.severity === 'alta'
   ).length;
-  const totalHours = machines.reduce((acc, m) => acc + Number(m.downtime_hours || 0), 0);
   const totalCost = machines.reduce((acc, m) => acc + Number(m.estimated_cost || 0), 0);
 
   useEffect(() => {
@@ -56,7 +54,6 @@ export function KpiCards({ machines }: KpiCardsProps) {
       animateCounter(criticalRef.current, criticalHighCount, (v) =>
         Math.round(v).toString()
       );
-      animateCounter(hoursRef.current, totalHours, (v) => `${Math.round(v)}h`);
       animateCounter(costRef.current, totalCost, (v) =>
         new Intl.NumberFormat('pt-BR', {
           style: 'currency',
@@ -67,7 +64,7 @@ export function KpiCards({ machines }: KpiCardsProps) {
     }, containerRef);
 
     return () => ctx.revert();
-  }, [totalCount, criticalHighCount, totalHours, totalCost]);
+  }, [totalCount, criticalHighCount, totalCost]);
 
   return (
     <div ref={containerRef} className="kpi-grid">
@@ -99,19 +96,6 @@ export function KpiCards({ machines }: KpiCardsProps) {
 
       <div className="kpi-card">
         <div className="kpi-top">
-          <span className="kpi-label">Downtime Acumulado</span>
-          <span className="kpi-icon" style={{ color: '#38bdf8' }}>
-            <Clock size={18} />
-          </span>
-        </div>
-        <div ref={hoursRef} className="kpi-value">
-          {totalHours}h
-        </div>
-        <div className="kpi-foot">Horas totais de parada registrada</div>
-      </div>
-
-      <div className="kpi-card">
-        <div className="kpi-top">
           <span className="kpi-label">Impacto Estimado</span>
           <span className="kpi-icon" style={{ color: '#facc15' }}>
             <DollarSign size={18} />
@@ -120,7 +104,7 @@ export function KpiCards({ machines }: KpiCardsProps) {
         <div ref={costRef} className="kpi-value">
           R$ {totalCost.toLocaleString('pt-BR')}
         </div>
-        <div className="kpi-foot">Previsão de peças e mão de obra</div>
+        <div className="kpi-foot">Previsão de substituição de peças</div>
       </div>
     </div>
   );

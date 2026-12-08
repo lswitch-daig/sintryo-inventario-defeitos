@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { Camera, Cpu, FileEdit, Plus, ScanLine, Video, VideoOff, Wrench, X } from 'lucide-react';
+import { Camera, Cpu, FileEdit, Plus, ScanLine, Video, VideoOff, X } from 'lucide-react';
 import {
-  HP_Z440_LABOR_BASE,
   HP_Z440_PARTS,
   HP_Z440_SPECS,
   calculateZ440RepairEstimate,
@@ -65,11 +64,9 @@ export function NewMachineModal({
   const [defectDetails, setDefectDetails] = useState('');
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
   const [selectedZ440Parts, setSelectedZ440Parts] = useState<string[]>([]);
-  const [includeLabor, setIncludeLabor] = useState(true);
   const [showZ440Catalog, setShowZ440Catalog] = useState(true);
   const [severity, setSeverity] = useState<Severity>('alta');
   const [status, setStatus] = useState<MachineStatus>('em_triagem');
-  const [downtimeHours, setDowntimeHours] = useState('8');
   const [estimatedCost, setEstimatedCost] = useState('2500');
 
   useEffect(() => {
@@ -216,8 +213,8 @@ export function NewMachineModal({
     }
   }
 
-  function applyZ440Estimate(partIds: string[], withLabor: boolean) {
-    const estimate = calculateZ440RepairEstimate(partIds, withLabor);
+  function applyZ440Estimate(partIds: string[]) {
+    const estimate = calculateZ440RepairEstimate(partIds);
     if (partIds.length > 0) {
       setEstimatedCost(String(estimate.totalCost));
     }
@@ -228,7 +225,7 @@ export function NewMachineModal({
       const next = prev.includes(partId)
         ? prev.filter((id) => id !== partId)
         : [...prev, partId];
-      applyZ440Estimate(next, includeLabor);
+      applyZ440Estimate(next);
       return next;
     });
   }
@@ -236,7 +233,7 @@ export function NewMachineModal({
   function handleSuggestZ440Parts() {
     const suggested = suggestZ440PartsFromSymptoms(selectedSymptoms);
     setSelectedZ440Parts(suggested);
-    applyZ440Estimate(suggested, includeLabor);
+    applyZ440Estimate(suggested);
   }
 
   function toggleSymptom(symptom: string) {
@@ -262,19 +259,12 @@ export function NewMachineModal({
         selectedSymptoms.length > 0
           ? `Sintomas: ${selectedSymptoms.join(', ')}`
           : '';
-      const z440Estimate = calculateZ440RepairEstimate(
-        selectedZ440Parts,
-        includeLabor
-      );
+      const z440Estimate = calculateZ440RepairEstimate(selectedZ440Parts);
       const partsPrefix =
         z440Estimate.selectedParts.length > 0
           ? `Peças HP Z440 (${z440Estimate.selectedParts
               .map((p) => `${p.name}: R$ ${p.averagePrice}`)
-              .join(' | ')}${
-              z440Estimate.laborTotal > 0
-                ? ` + Mão de obra: R$ ${z440Estimate.laborTotal}`
-                : ''
-            })`
+              .join(' | ')})`
           : '';
       const combinedDetails = [symptomsPrefix, partsPrefix, defectDetails.trim()]
         .filter(Boolean)
@@ -289,7 +279,7 @@ export function NewMachineModal({
         defect_details: combinedDetails,
         severity,
         status,
-        downtime_hours: Number(downtimeHours) || 0,
+        downtime_hours: 0,
         estimated_cost: Number(estimatedCost) || 0,
         reported_by: userEmail,
       });
@@ -606,17 +596,6 @@ export function NewMachineModal({
           </div>
 
           <div className="form-field">
-            <label className="form-label">Horas Paradas (h)</label>
-            <input
-              type="number"
-              min="0"
-              className="field-input"
-              value={downtimeHours}
-              onChange={(e) => setDowntimeHours(e.target.value)}
-            />
-          </div>
-
-          <div className="form-field full">
             <label className="form-label">Custo Estimado de Reparo (R$)</label>
             <input
               type="number"
@@ -747,36 +726,12 @@ export function NewMachineModal({
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 8,
-                      flexWrap: 'wrap',
+                      justifyContent: 'flex-end',
                       paddingTop: 6,
                       borderTop: '1px solid var(--border-subtle)',
                       fontSize: '0.76rem',
                     }}
                   >
-                    <label
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        cursor: 'pointer',
-                        color: 'var(--text-secondary)',
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={includeLabor}
-                        onChange={(e) => {
-                          const checked = e.target.checked;
-                          setIncludeLabor(checked);
-                          applyZ440Estimate(selectedZ440Parts, checked);
-                        }}
-                      />
-                      <Wrench size={13} />
-                      Incluir mão de obra técnica (R$ {HP_Z440_LABOR_BASE})
-                    </label>
-
                     <span
                       style={{
                         fontFamily: 'var(--font-mono)',
@@ -786,8 +741,7 @@ export function NewMachineModal({
                     >
                       {selectedZ440Parts.length} peça(s) · Estimado: R${' '}
                       {calculateZ440RepairEstimate(
-                        selectedZ440Parts,
-                        includeLabor
+                        selectedZ440Parts
                       ).totalCost.toLocaleString('pt-BR')}
                     </span>
                   </div>
