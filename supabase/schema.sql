@@ -257,3 +257,48 @@ create trigger audit_defective_machines
   after insert or update or delete on public.defective_machines
   for each row
   execute function public.log_defective_machines_audit();
+
+
+-- Bucket privado de Storage para arquivos das máquinas (fotos, laudos PDF, logs)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'machine-files',
+  'machine-files',
+  false,
+  10485760,
+  array['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'text/plain', 'text/csv', 'application/json']
+)
+on conflict (id) do update set
+  public = false,
+  file_size_limit = 10485760,
+  allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'application/pdf', 'text/plain', 'text/csv', 'application/json'];
+
+drop policy if exists "Sintryo authenticated select machine-files" on storage.objects;
+create policy "Sintryo authenticated select machine-files"
+  on storage.objects
+  for select
+  to authenticated
+  using (
+    bucket_id = 'machine-files'
+    and lower(coalesce(auth.jwt() ->> 'email', '')) like '%@sintryo.com'
+  );
+
+drop policy if exists "Sintryo authenticated insert machine-files" on storage.objects;
+create policy "Sintryo authenticated insert machine-files"
+  on storage.objects
+  for insert
+  to authenticated
+  with check (
+    bucket_id = 'machine-files'
+    and lower(coalesce(auth.jwt() ->> 'email', '')) like '%@sintryo.com'
+  );
+
+drop policy if exists "Sintryo authenticated delete machine-files" on storage.objects;
+create policy "Sintryo authenticated delete machine-files"
+  on storage.objects
+  for delete
+  to authenticated
+  using (
+    bucket_id = 'machine-files'
+    and lower(coalesce(auth.jwt() ->> 'email', '')) like '%@sintryo.com'
+  );

@@ -8,6 +8,9 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.venv
+vision/.venv
+__pycache__
 dist
 dist-ssr
 *.local

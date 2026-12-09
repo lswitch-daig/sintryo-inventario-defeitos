@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 
 KNOWN_MANUFACTURERS = [
-    ("HP", re.compile(r"\b(?:hewlett[-\s]?packard|hp|elitebook|probook|zbook|pavilion|prodesk|elitedesk)\b", re.I)),
+    ("HP", re.compile(r"\b(?:hewlett[-\s]?packard|hp|chp|elitebook|probook|zbook|pavilion|prodesk|elitedesk)\b", re.I)),
     ("Dell", re.compile(r"\b(?:dell|optiplex|latitude|poweredge|vostro|inspiron|precision)\b", re.I)),
     ("Lenovo", re.compile(r"\b(?:lenovo|thinkpad|thinkcentre|ideapad|ideacentre|legion)\b", re.I)),
     ("Apple", re.compile(r"\b(?:apple|macbook|imac|mac\s*mini|mac\s*studio|mac\s*pro)\b", re.I)),
@@ -154,5 +154,28 @@ def parse_machine_metadata(raw_text: str, ocr_engine: str = "opencv") -> Extract
 
 
 def extract_machine_info(image_bgr: np.ndarray) -> ExtractedMachineInfo:
-    raw_text, engine = run_ocr(image_bgr)
-    return parse_machine_metadata(raw_text, ocr_engine=engine)
+    try:
+        raw_text, engine = run_ocr(image_bgr)
+        return parse_machine_metadata(raw_text, ocr_engine=engine)
+    except RuntimeError:
+        import importlib.util
+        import sys
+        from pathlib import Path
+
+        extractor_path = (
+            Path(__file__).resolve().parent.parent / "api" / "vision" / "_extractor.py"
+        )
+        spec = importlib.util.spec_from_file_location("serverless_extractor", extractor_path)
+        if spec is None or spec.loader is None:
+            raise RuntimeError("Módulo extrator serverless não encontrado.")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["serverless_extractor"] = module
+        spec.loader.exec_module(module)
+
+        res = module.extract_machine_info_serverless(image_bgr)
+        return ExtractedMachineInfo(
+            manufacturer=res.manufacturer,
+            serial_number=res.serial_number,
+            raw_text=res.raw_text,
+            ocr_engine=res.ocr_engine,
+        )

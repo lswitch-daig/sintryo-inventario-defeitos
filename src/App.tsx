@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Database,
   FileEdit,
+  HardDrive,
   LogOut,
   Moon,
   Plus,
@@ -19,6 +20,7 @@ import { LoginScreen } from './components/LoginScreen';
 import { MachineCard } from './components/MachineCard';
 import { MachineDrawer } from './components/MachineDrawer';
 import { NewMachineModal } from './components/NewMachineModal';
+import { StorageModal } from './components/StorageModal';
 import { SEVERITY_META, STATUS_META } from './data/mockMachines';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import {
@@ -67,6 +69,7 @@ export function App() {
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [labelMachine, setLabelMachine] = useState<DefectiveMachine | null>(null);
+  const [storageOpen, setStorageOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'visual' | 'manual'>('manual');
   const [registerMenuOpen, setRegisterMenuOpen] = useState(false);
@@ -363,6 +366,16 @@ export function App() {
 
               <button
                 type="button"
+                className="btn btn-ghost"
+                onClick={() => setStorageOpen(true)}
+                title="Área de Storage para envio de arquivos e laudos"
+              >
+                <HardDrive size={16} color="#38bdf8" />
+                Storage
+              </button>
+
+              <button
+                type="button"
                 className="btn btn-ghost icon-btn"
                 onClick={() => void handleLogout()}
                 title="Sair"
@@ -531,6 +544,11 @@ export function App() {
           <LabelPrintModal
             machine={labelMachine}
             onClose={() => setLabelMachine(null)}
+          />
+
+          <StorageModal
+            open={storageOpen}
+            onClose={() => setStorageOpen(false)}
           />
 
           <NewMachineModal

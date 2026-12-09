@@ -13,7 +13,7 @@ import cv2
 import numpy as np
 
 KNOWN_MANUFACTURERS = [
-    ("HP", re.compile(r"\b(?:hewlett[-\s]?packard|hp|elitebook|probook|zbook|pavilion|prodesk|elitedesk)\b", re.I)),
+    ("HP", re.compile(r"\b(?:hewlett[-\s]?packard|hp|chp|elitebook|probook|zbook|pavilion|prodesk|elitedesk)\b", re.I)),
     ("Dell", re.compile(r"\b(?:dell|optiplex|latitude|poweredge|vostro|inspiron|precision)\b", re.I)),
     ("Lenovo", re.compile(r"\b(?:lenovo|thinkpad|thinkcentre|ideapad|ideacentre|legion)\b", re.I)),
     ("Apple", re.compile(r"\b(?:apple|macbook|imac|mac\s*mini|mac\s*studio|mac\s*pro)\b", re.I)),
